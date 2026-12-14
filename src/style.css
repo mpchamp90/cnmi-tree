@@ -141,3 +141,22 @@
 .tree-carbon-highlight small{font-size:12px;color:#6d8574}
 @media(max-width:700px){.tree-metrics-card{padding:15px 12px;margin-top:16px}.tree-metrics-heading h4{font-size:14px}.tree-metrics-grid{gap:5px;margin-bottom:12px}.tree-metric{padding:2px}.tree-metric>span{font-size:11px}.tree-metric strong{font-size:clamp(16px,4.5vw,22px)}.tree-metric small{font-size:11px}.tree-carbon-highlight{padding:13px 8px}.tree-carbon-highlight>span{font-size:12px}.tree-carbon-highlight strong{font-size:20px}.tree-carbon-highlight small{font-size:11px}}
 @media(max-width:350px){.tree-metrics-grid{gap:3px}.tree-metric strong{font-size:15px}.tree-metric>span{font-size:10px}}
+
+
+/* Compact tree profile header */
+.tree-detail .tree-metrics-card{margin-top:8px}
+.tree-profile-header{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr) auto;gap:20px;align-items:stretch;padding-bottom:15px;margin-bottom:16px;border-bottom:1px solid #d9e8dc;line-height:1.45}
+.tree-profile-header>div{min-width:0}
+.tree-profile-species h3{font-size:22px;line-height:1.3;margin:0 0 9px;color:#175a3c}
+.tree-profile-header dl{margin:0;display:grid;gap:3px}
+.tree-profile-header dt{font-size:12px;color:#607566}
+.tree-profile-header dd{margin:0 0 5px;font-size:14px;color:#294b3b;overflow-wrap:anywhere}
+.tree-profile-identity{border-left:1px solid #d9e8dc;padding-left:20px;align-self:center}
+.tree-profile-actions{display:flex;flex-direction:column;align-items:flex-end;justify-content:space-between;gap:12px}
+.tree-profile-actions .tree-link-tools{margin:0}
+.tree-profile-actions .tree-link-tools button{white-space:normal;text-align:center}
+.tree-measurement-status{font-size:12px;font-weight:650;padding:5px 10px;border-radius:20px;background:#eef1ef;color:#52645a;text-align:center}
+.tree-measurement-status.is-complete{background:#e1f2e5;color:#21643e}
+.tree-measurement-status.is-partial{background:#fff2d8;color:#805b15}
+@media(max-width:950px){.tree-profile-header{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}.tree-profile-actions{grid-column:1/-1;flex-direction:row;align-items:center}}
+@media(max-width:520px){.tree-profile-header{grid-template-columns:minmax(0,1fr);gap:10px}.tree-profile-identity{border-left:0;border-top:1px solid #d9e8dc;padding:10px 0 0}.tree-profile-actions{flex-wrap:wrap}.tree-profile-species h3{font-size:19px}}
