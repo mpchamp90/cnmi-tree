@@ -1,8 +1,8 @@
 {
   "total_ton": 77.88868074425476,
-  "measured_trees": 519,
+  "measured_trees": 529,
   "total_trees": 907,
-  "missing_trees": 388,
+  "missing_trees": 378,
   "by_area": [
     {
       "area_id": "R1",
@@ -52,5 +52,5 @@
   "published_total_ton": 77.888681,
   "published_positive_carbon_trees": 529,
   "source": "01-CNMI_Tree / Summary!A3:C3; area breakdown: CNMI Tree Master / Tree",
-  "updated_at": "2026-12-14T00:54:05.363Z"
+  "updated_at": "2026-12-14T02:44:22.533Z"
 }

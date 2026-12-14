@@ -1547,6 +1547,19 @@
     "co2e_total_ton": 0.08146667929040681
   },
   {
+    "tree_uid": "CNMI-T000199",
+    "tree_id": "CNMI-HP-BARI-01",
+    "area_id": "HP",
+    "species": "ประดู่แดง",
+    "latitude": 13.5257252,
+    "longitude": 100.7602622,
+    "height_m": null,
+    "crown_m": null,
+    "stem_count": 1,
+    "dbh_max_cm": 0,
+    "co2e_total_ton": 0
+  },
+  {
     "tree_uid": "CNMI-T000120",
     "tree_id": "CNMI-HP-CAIN-01",
     "area_id": "HP",
@@ -2572,19 +2585,6 @@
     "stem_count": 1,
     "dbh_max_cm": 12.420382165605096,
     "co2e_total_ton": 0.06979948401405814
-  },
-  {
-    "tree_uid": "CNMI-T000199",
-    "tree_id": "CNMI-HP-PHSE-01",
-    "area_id": "HP",
-    "species": "ประดู่แดง",
-    "latitude": 13.5257252,
-    "longitude": 100.7602622,
-    "height_m": null,
-    "crown_m": null,
-    "stem_count": 1,
-    "dbh_max_cm": 0,
-    "co2e_total_ton": 0
   },
   {
     "tree_uid": "CNMI-T000200",
