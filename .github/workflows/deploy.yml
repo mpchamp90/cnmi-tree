@@ -5,15 +5,17 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+  schedule:
+    - cron: '17 1 * * *' # 08:17 Asia/Bangkok
 
 permissions:
-  contents: read
+  contents: write
   pages: write
   id-token: write
 
 concurrency:
   group: pages
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   deploy:
@@ -24,14 +26,83 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          ref: main
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
           node-version: '24'
+      - name: Refresh and validate public snapshot
+        shell: bash
+        run: |
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          const dir = 'public/data/';
+          const read = name => JSON.parse(fs.readFileSync(dir + name, 'utf8'));
+          const old = read('trees.json');
+          const oldCarbon = read('carbon-summary.json');
+          const url = new URL(read('live-config.json').publicApiUrl);
+          if (url.protocol !== 'https:' || url.hostname !== 'script.google.com') throw Error('Invalid API URL');
+          const callback = 'cnmiTreeCallback_snapshot';
+          url.searchParams.set('callback', callback);
+          const response = await fetch(url, {signal: AbortSignal.timeout(60000)});
+          if (!response.ok) throw Error('API HTTP ' + response.status);
+          const body = (await response.text()).trim();
+          const prefix = callback + '(';
+          const suffix = body.endsWith(');') ? ');' : ')';
+          if (!body.startsWith(prefix) || !body.endsWith(suffix)) throw Error('Invalid JSONP');
+          const data = JSON.parse(body.slice(prefix.length, -suffix.length));
+          const {trees, carbon, inventory} = data;
+          const require = (ok, message) => { if (!ok) throw Error(message); };
+          require(!data.error && data.api_version === '0.2.1', 'Unexpected API response/version');
+          require(Array.isArray(trees) && trees.length > 0 && Array.isArray(old), 'Empty or invalid trees');
+          require(inventory && inventory.pending_registry === 0 &&
+            [inventory.surveyed_trees, inventory.master_trees, inventory.published_trees].every(n => n === trees.length), 'Incomplete inventory');
+          require(carbon && carbon.total_trees === trees.length && Number.isFinite(carbon.total_ton) &&
+            carbon.total_ton >= 0 && Number.isInteger(carbon.measured_trees) &&
+            carbon.measured_trees >= 0 && carbon.measured_trees <= trees.length &&
+            carbon.missing_trees === trees.length - carbon.measured_trees &&
+            Array.isArray(carbon.by_area), 'Invalid carbon summary');
+          const timestamp = Date.parse(data.updated_at);
+          require(Number.isFinite(timestamp) && timestamp <= Date.now() + 300000 &&
+            timestamp >= Date.now() - 86400000, 'Invalid or stale API timestamp');
+          if (oldCarbon.updated_at) require(timestamp >= Date.parse(oldCarbon.updated_at), 'Snapshot timestamp regression');
+          const uids = new Set(), ids = new Set(), perTree = {};
+          let total = 0;
+          for (const t of trees) {
+            require(/^CNMI-T[0-9]{6}$/.test(t.tree_uid) && /^CNMI-[A-Z0-9]+-[A-Z0-9]+-[0-9]+$/.test(t.tree_id) &&
+              !uids.has(t.tree_uid) && !ids.has(t.tree_id), 'Invalid or duplicate tree identity');
+            require(typeof t.area_id === 'string' && typeof t.species === 'string', 'Invalid tree fields');
+            require(t.co2e_total_ton === null || (Number.isFinite(t.co2e_total_ton) && t.co2e_total_ton >= 0), 'Invalid tree carbon');
+            uids.add(t.tree_uid); ids.add(t.tree_id);
+            if (t.co2e_total_ton > 0) {
+              total += t.co2e_total_ton;
+              perTree[t.tree_id] = Math.round(t.co2e_total_ton * 1000000) / 1000;
+            }
+          }
+          require(old.every(t => uids.has(t.tree_uid)), 'Previously published UID missing; review removals manually');
+          require(Math.abs(total - carbon.total_ton) < 0.001, 'Carbon total mismatch');
+          require(carbon.by_area.every(a => typeof a.area_id === 'string' && Number.isFinite(a.ton) && a.ton >= 0), 'Invalid area carbon');
+          const write = (name, value) => fs.writeFileSync(dir + name, JSON.stringify(value, null, 2) + '\n');
+          write('trees.json', trees);
+          write('carbon-summary.json', {...carbon, updated_at: data.updated_at});
+          write('carbon-by-tree.json', perTree);
+          console.log('Validated snapshot: ' + trees.length + ' trees; ' + total + ' tCO2e');
+          NODE
       - name: Install dependencies
         run: npm install
       - name: Build
         run: npm run build
+      - name: Persist validated snapshot
+        shell: bash
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add public/data/trees.json public/data/carbon-summary.json public/data/carbon-by-tree.json
+          if ! git diff --cached --quiet; then
+            git commit -m "Update validated CNMI Tree snapshot"
+            git push origin HEAD:main
+          fi
       - name: Configure Pages
         uses: actions/configure-pages@v5
       - name: Upload build
