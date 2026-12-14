@@ -1,9 +1,8 @@
 {
-  "unit": "tCO2e",
-  "total_ton": 77.888681,
+  "total_ton": 77.88868074425476,
   "measured_trees": 519,
-  "missing_trees": 386,
-  "total_trees": 905,
+  "total_trees": 907,
+  "missing_trees": 388,
   "by_area": [
     {
       "area_id": "R1",
@@ -48,24 +47,10 @@
     {
       "area_id": "D1",
       "ton": 0.043259
-    },
-    {
-      "area_id": "CC",
-      "ton": 0
-    },
-    {
-      "area_id": "D5",
-      "ton": 0
-    },
-    {
-      "area_id": "PK",
-      "ton": 0
-    },
-    {
-      "area_id": "R3",
-      "ton": 0
     }
   ],
-  "source": "CNMI Tree Master / Tree / CO2e_Total_ton",
-  "note": "Measured count from original 05-CNMI_Tree Summary!B3 (COUNT_TREES_DONE); CO2e total from Summary!C3. Area values from Master."
+  "published_total_ton": 77.888681,
+  "published_positive_carbon_trees": 529,
+  "source": "01-CNMI_Tree / Summary!A3:C3; area breakdown: CNMI Tree Master / Tree",
+  "updated_at": "2026-12-14T00:54:05.363Z"
 }
