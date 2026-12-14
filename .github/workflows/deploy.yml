@@ -54,7 +54,7 @@ jobs:
           const data = JSON.parse(body.slice(prefix.length, -suffix.length));
           const {trees, carbon, inventory} = data;
           const require = (ok, message) => { if (!ok) throw Error(message); };
-          require(!data.error && data.api_version === '0.2.1', 'Unexpected API response/version');
+          require(!data.error && ['0.2.1', '0.2.2'].includes(data.api_version), 'Unexpected API response/version');
           require(Array.isArray(trees) && trees.length > 0 && Array.isArray(old), 'Empty or invalid trees');
           require(inventory && inventory.pending_registry === 0 &&
             [inventory.surveyed_trees, inventory.master_trees, inventory.published_trees].every(n => n === trees.length), 'Incomplete inventory');
