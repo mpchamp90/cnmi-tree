@@ -25,11 +25,11 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
         with:
           ref: main
       - name: Set up Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v5
         with:
           node-version: '24'
       - name: Refresh and validate public snapshot
@@ -54,7 +54,7 @@ jobs:
           const data = JSON.parse(body.slice(prefix.length, -suffix.length));
           const {trees, carbon, inventory} = data;
           const require = (ok, message) => { if (!ok) throw Error(message); };
-          require(!data.error && ['0.2.1', '0.2.2'].includes(data.api_version), 'Unexpected API response/version');
+          require(!data.error && data.api_version === '0.2.2', 'Unexpected API response/version');
           require(Array.isArray(trees) && trees.length > 0 && Array.isArray(old), 'Empty or invalid trees');
           require(inventory && inventory.pending_registry === 0 &&
             [inventory.surveyed_trees, inventory.master_trees, inventory.published_trees].every(n => n === trees.length), 'Incomplete inventory');
@@ -68,18 +68,23 @@ jobs:
             timestamp >= Date.now() - 86400000, 'Invalid or stale API timestamp');
           if (oldCarbon.updated_at) require(timestamp >= Date.parse(oldCarbon.updated_at), 'Snapshot timestamp regression');
           const uids = new Set(), ids = new Set(), perTree = {};
-          let total = 0;
+          let total = 0, complete = 0;
           for (const t of trees) {
             require(/^CNMI-T[0-9]{6}$/.test(t.tree_uid) && /^CNMI-[A-Z0-9]+-[A-Z0-9]+-[0-9]+$/.test(t.tree_id) &&
               !uids.has(t.tree_uid) && !ids.has(t.tree_id), 'Invalid or duplicate tree identity');
             require(typeof t.area_id === 'string' && typeof t.species === 'string', 'Invalid tree fields');
             require(t.co2e_total_ton === null || (Number.isFinite(t.co2e_total_ton) && t.co2e_total_ton >= 0), 'Invalid tree carbon');
+            require(typeof t.species_code === 'string' && t.species_code === t.tree_id.split('-')[2] &&
+              [t.scientific_name, t.english_name].every(v => typeof v === 'string' && v.trim().length > 0) &&
+              ['Complete', 'Partial', 'Pending'].includes(t.measurement_status), 'Invalid species metadata or measurement status: ' + t.tree_id);
+            if (t.measurement_status === 'Complete') complete++;
             uids.add(t.tree_uid); ids.add(t.tree_id);
             if (t.co2e_total_ton > 0) {
               total += t.co2e_total_ton;
               perTree[t.tree_id] = Math.round(t.co2e_total_ton * 1000000) / 1000;
             }
           }
+          require(complete === carbon.measured_trees, 'Complete count differs from carbon summary');
           require(old.every(t => uids.has(t.tree_uid)), 'Previously published UID missing; review removals manually');
           require(Math.abs(total - carbon.total_ton) < 0.001, 'Carbon total mismatch');
           require(carbon.by_area.every(a => typeof a.area_id === 'string' && Number.isFinite(a.ton) && a.ton >= 0), 'Invalid area carbon');
@@ -94,21 +99,49 @@ jobs:
       - name: Build
         run: npm run build
       - name: Persist validated snapshot
+        id: persist
         shell: bash
         run: |
+          base=$(git rev-parse HEAD)
+          remote=$(git ls-remote origin refs/heads/main | cut -f1)
+          if [ -z "$remote" ]; then exit 1; fi
+          if [ "$remote" != "$base" ]; then
+            echo "Main advanced during build; skip obsolete snapshot and deployment."
+            echo "deploy=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add public/data/trees.json public/data/carbon-summary.json public/data/carbon-by-tree.json
           if ! git diff --cached --quiet; then
             git commit -m "Update validated CNMI Tree snapshot"
-            git push origin HEAD:main
+            if ! git push origin HEAD:main; then
+              remote=$(git ls-remote origin refs/heads/main | cut -f1)
+              if [ -n "$remote" ] && [ "$remote" != "$base" ]; then
+                echo "Main advanced during push; skip obsolete deployment."
+                echo "deploy=false" >> "$GITHUB_OUTPUT"
+                exit 0
+              fi
+              exit 1
+            fi
           fi
+          remote=$(git ls-remote origin refs/heads/main | cut -f1)
+          if [ -z "$remote" ]; then exit 1; fi
+          if [ "$remote" != "$(git rev-parse HEAD)" ]; then
+            echo "Main advanced after snapshot; skip obsolete deployment."
+            echo "deploy=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          echo "deploy=true" >> "$GITHUB_OUTPUT"
       - name: Configure Pages
+        if: steps.persist.outputs.deploy == 'true'
         uses: actions/configure-pages@v5
       - name: Upload build
+        if: steps.persist.outputs.deploy == 'true'
         uses: actions/upload-pages-artifact@v3
         with:
           path: dist
       - name: Deploy
+        if: steps.persist.outputs.deploy == 'true'
         id: deployment
         uses: actions/deploy-pages@v4
