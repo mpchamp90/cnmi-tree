@@ -1,8 +1,8 @@
 {
-  "total_ton": 77.88868074425476,
-  "measured_trees": 529,
-  "total_trees": 907,
-  "missing_trees": 378,
+  "total_ton": 79.02143820302786,
+  "measured_trees": 533,
+  "total_trees": 952,
+  "missing_trees": 419,
   "by_area": [
     {
       "area_id": "R1",
@@ -22,7 +22,7 @@
     },
     {
       "area_id": "LC",
-      "ton": 8.07448
+      "ton": 9.207238
     },
     {
       "area_id": "R2",
@@ -49,8 +49,8 @@
       "ton": 0.043259
     }
   ],
-  "published_total_ton": 77.888681,
-  "published_positive_carbon_trees": 529,
+  "published_total_ton": 79.021438,
+  "published_positive_carbon_trees": 533,
   "source": "01-CNMI_Tree / Summary!A3:C3; area breakdown: CNMI Tree Master / Tree",
-  "updated_at": "2026-12-22T07:33:08.237Z"
+  "updated_at": "2026-12-24T07:26:18.794Z"
 }
